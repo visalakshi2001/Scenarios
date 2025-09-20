@@ -1,0 +1,5 @@
+vocabulary bundle <http://uaontologies.com/Scenarios/bundle#> as ^bundle {
+	
+	includes <http://uaontologies.com/Scenarios/Scenarios#>
+	
+}

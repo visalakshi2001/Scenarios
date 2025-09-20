@@ -1,0 +1,196 @@
+vocabulary <http://uaontologies.com/Scenarios/Scenarios#> as Scenarios {
+	
+	extends <http://www.w3.org/2001/XMLSchema#> as xsd
+	
+	///////////////////////////////////////////////////////////////////////////////////
+	
+	/////// Vocabulary Definitions ///////
+	
+	///// Aspects
+	
+	aspect NamedEntity
+	
+	aspect Proxy
+	
+	aspect RealWorld		
+	
+	///// Concepts
+	
+	concept Environment < NamedEntity
+	
+	concept RealWorldEnvironment < Environment, RealWorld [
+		restricts all mapsTo to ProxyEnvironment
+		restricts all hasScenarioType to ScenarioType
+	]
+	
+	concept ProxyEnvironment < Environment, Proxy [
+		restricts all mapsFrom to RealWorldEnvironment
+		restricts all hasScenarioType to ProxyScenarioType
+	]
+	
+	concept ScenarioType < NamedEntity
+	
+	concept RealWorldScenarioType < ScenarioType, RealWorld [
+		restricts all mapsTo to ProxyScenarioType
+		restricts all isScenarioTypeOf to RealWorldEnvironment
+		restricts all hasPossibleScenario to RealWorldScenario
+	]
+	
+	concept ProxyScenarioType < ScenarioType, Proxy [
+		restricts all mapsFrom to RealWorldScenarioType
+		restricts all isScenarioTypeOf to ProxyEnvironment
+		restricts all hasPossibleScenario to ProxyScenario
+	]
+	
+	concept Scenario  < NamedEntity [
+		restricts some hasCost to xsd:integer
+	]
+	
+	concept RealWorldScenario < Scenario, RealWorld [
+		restricts all mapsTo to ProxyScenario
+		restricts all isPossibleScenarioOf to RealWorldScenarioType
+	]
+	
+	concept ProxyScenario < Scenario, Proxy [
+		restricts all mapsFrom to RealWorldScenario
+		restricts all isPossibleScenarioOf to ProxyScenarioType
+		restricts all isScenarioOf to Configuration
+	]
+	
+	concept Configuration < NamedEntity
+	
+	concept Requirement  < NamedEntity [
+		restricts prescribes to exactly 1 Quantity
+	]
+	
+	concept Quantity  < NamedEntity [
+		restricts isPrescribedBy to min 1 Requirement
+	]
+	
+
+	
+
+	
+	// Relations
+	
+	relation entity MapsTo [
+		from RealWorld
+		to Proxy
+		forward mapsTo
+		reverse mapsFrom
+	]
+	
+	relation entity HasScenarioType [
+		from Environment
+		to ScenarioType
+		forward hasScenarioType
+		reverse isScenarioTypeOf
+	]
+	
+	relation entity HasPossibleScenario [
+		from ScenarioType
+		to Scenario
+		forward hasPossibleScenario
+		reverse isPossibleScenarioOf
+	]
+	
+	relation entity HasScenario [
+		from Configuration
+		to Scenario
+		forward hasScenario
+		reverse isScenarioOf
+	]
+	
+	relation entity HasApplicableScenario [
+		from Requirement
+		to Scenario
+		forward hasApplicableScenario
+		reverse isApplicableToRequirement
+	]
+	
+	relation entity HasSufficientScenario [
+		from Requirement
+		to Scenario
+		forward hasSufficientScenario
+		reverse isSufficientForRequirement
+	]
+	
+	relation entity HasTestScenario [
+		from Requirement
+		to Scenario
+		forward hasTestScenario
+		reverse isTestScenarioForRequirement
+	]
+	
+	relation entity ContainsScenario [
+		from Configuration
+		to Scenario
+		forward containsScenario
+		reverse isContainedInConfiguration
+	]
+	
+	relation entity EnablesMeasurementOfQuantity [
+		from Configuration
+		to Quantity
+		forward enablesMeasurementOfQuantity
+		reverse quantityMeasurementEnabledBy
+	]
+	
+	relation entity Prescribes [
+		from Requirement
+		to Quantity
+		forward prescribes
+		reverse isPrescribedBy
+	]
+	
+	relation entity HasTestVenue [
+		from Requirement
+		to Environment
+		forward hasTestVenue
+		reverse isTestVenueFor
+	]
+	
+	// Scalar Properties
+	
+	scalar property hasName [
+		domain NamedEntity
+		range xsd:string
+	]
+	
+	scalar property hasID [
+		domain NamedEntity
+		range xsd:integer
+	]
+	
+	scalar property hasDescription [
+		domain NamedEntity
+		range xsd:string
+	]
+	
+	scalar property hasCost [
+		domain Scenario
+		range xsd:integer
+	]
+	
+	scalar property hasObservationCost [
+		domain Quantity
+		range xsd:integer
+	]
+	
+	scalar property hasReqDescription [
+		domain Requirement
+		range xsd:string
+	]
+	
+	
+	// Rules
+	
+	rule TestsInRealWorld [
+	hasTestVenue(r, t) & RealWorldEnvironment(t) & hasSufficientScenario(r,s) -> hasTestScenario(r,s)
+	]
+	
+	rule TestsInProxyEnvironments [
+	hasTestVenue(r,t) & ProxyEnvironment(t) & hasSufficientScenario(r,s) & RealWorldScenario(s) & isPossibleScenarioOf(s,y) & isPossibleScenarioOf(p,z) & mapsTo(y,z) & mapsTo(s,p) & ProxyScenario(p) & isPossibleScenarioOf(p,q) & ProxyScenarioType(q) & isScenarioTypeOf(q,t) -> hasTestScenario(r,p)
+	]
+	
+}
